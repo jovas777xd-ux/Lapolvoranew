@@ -69,7 +69,8 @@
         category: escapar(categoria),
         categoryLabel: escapar(original?.categoryLabel || (categoria === "exclusivos" ? "Exclusivos de La Pólvora" : categoria === "baterias" ? "Baterías" : "Catálogo")),
         description: escapar(fila.descripcion || original?.description || "Consulta precio y disponibilidad."),
-        image: /^https:\/\//i.test(imagenSegura) ? imagenSegura : (original?.image || imagenSegura),
+        image: imagenSegura || original?.image || "data:image/svg+xml," +
+          encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#111"/><text x="300" y="400" font-size="28" fill="white" text-anchor="middle">Sin fotografía</text></svg>'),
         video: /^https:\/\//i.test(String(fila.video || "")) ? String(fila.video) : "",
         symbol: original?.symbol || "🎆",
         ...(fila.precio == null ? {} : { price: Number(fila.precio) })
@@ -77,6 +78,10 @@
     });
     products.splice(0, products.length, ...visibles);
     exclusiveProductIds.splice(0, exclusiveProductIds.length, ...exclusivosActuales);
+    // Retirar artículos que hayan sido ocultados o borrados del carrito local.
+    cart = cart.filter(item => products.some(producto => producto.id === item.id));
+    saveCart();
+    currentPage = 1;
     renderProducts();
     if (!visibles.length) avisar("Por ahora no hay productos disponibles.");
   } catch (error) {
